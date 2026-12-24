@@ -4,3 +4,7 @@ models/
 benchmarks/results/*.json
 __pycache__/
 .DS_Store
+
+.hormiga/
+models/
+.venv/
