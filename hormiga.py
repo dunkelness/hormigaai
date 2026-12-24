@@ -458,11 +458,18 @@ def interactive_menu() -> int:
     print("  6. Install optional dependencies")
     print("  7. Automatic memory policy: RAM for context/operations, weights on SSD/CDN")
     print("  8. Correctness-first agent harness demo: create file, run command, verify")
+    print("  9. Functional test: build llama.cpp, download tiny model, infer, create/run file")
+    print(" 10. Catalog models and quantizations to choose from")
     print("  0. Exit")
     choice = ask("Choose an option", "1")
 
     if choice == "0":
         return 0
+    if choice in {"9", "10"}:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import runtime
+
+        return runtime.main(["test" if choice == "9" else "catalog"])
     if choice == "7":
         sys.path.insert(0, str(ROOT / "tools"))
         import memory_policy

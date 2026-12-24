@@ -8,3 +8,5 @@ __pycache__/
 .hormiga/
 models/
 .venv/
+
+vendor/
