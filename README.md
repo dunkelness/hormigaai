@@ -87,6 +87,22 @@ python3 hormiga.py cache models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --target-ram-g
 
 Outputs land in `.hormiga/`: `model-analysis.md`, `model-analysis.json`, `router-index.json`, `expert-cache.hcache` and `expert-cache-manifest.json`.
 
+Adapt the plan to any machine, from an 8 GB laptop to a 128 GB workstation:
+
+```bash
+python3 hormiga.py adapt --ram-gb 8 --disk-free-gb 40 --model-gb 9.653 --network-mbps 300 --profile coding-spanish
+python3 hormiga.py adapt --ram-gb 16 --disk-free-gb 100 --model-gb 18.557
+python3 hormiga.py adapt --ram-gb 128 --disk-free-gb 500 --model-gb 400 --network-mbps 1000
+```
+
+Plan a remote Hugging Face model without downloading it first:
+
+```bash
+python3 hormiga.py adapt --ram-gb 16 --disk-free-gb 60 --model-gb 400   --remote-repo tensorblock/DeepSeek-V2-Lite-Chat-GGUF   --remote-file DeepSeek-V2-Lite-Chat-Q4_K_M.gguf
+```
+
+HormigaAI treats network as a cold tier: index remotely, fetch the GGUF header by HTTP Range, keep base/hot experts on SSD, and request cold experts only when routed.
+
 Open the local web tool console:
 
 ```bash
@@ -134,7 +150,7 @@ Important: knowledge is not stored as folders by language or topic. You cannot s
 
 ## Status
 
-v0.3 bootstrap: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
+v0.4 bootstrap: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
 
 No modified llama.cpp runtime yet.
 
@@ -145,6 +161,8 @@ No modified llama.cpp runtime yet.
 - `tools/model_analysis.py`: deep model analysis, router index and SSD expert-cache builder.
 - `tools/web_console.py`: local chat-like tool console.
 - `docs/engine-decision.md`: why llama.cpp is the base, not Ollama or a from-scratch engine.
+- `docs/vision.md`: adaptive memory hierarchy, network cold tier and product ideas.
+- `tools/adaptive_plan.py`: 8 GB to 128 GB planner and Hugging Face range-streaming plan.
 - `tools/inspect_gguf.py`: dependency-free GGUF inspector.
   - Reads header, metadata and tensor table without loading weights.
   - Detects routed expert tensors such as `blk.1.ffn_gate_exps.weight`.

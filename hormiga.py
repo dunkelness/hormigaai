@@ -453,6 +453,11 @@ def main(argv: list[str] | None = None) -> int:
         if argv[0] == "cache" and "--build-cache" not in rest:
             rest.append("--build-cache")
         return model_analysis.main(rest)
+    if argv and argv[0] == "adapt":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import adaptive_plan
+
+        return adaptive_plan.main(argv[1:])
     if argv and argv[0] == "web":
         sys.path.insert(0, str(ROOT / "tools"))
         import web_console
