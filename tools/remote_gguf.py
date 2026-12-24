@@ -53,9 +53,10 @@ def http_range_fetcher(url: str, timeout: int = 60) -> RangeFetcher:
                     "Refusing to download the whole model."
                 )
             data = response.read(length + 1)
-        if len(data) != length:
+        if len(data) > length:
             raise RuntimeError(f"Range length mismatch: wanted {length}, got {len(data)}")
-        return data
+        # Split GGUF first shards can be only a few MiB; pad short final ranges.
+        return data.ljust(length, b"\0")
 
     return fetch
 

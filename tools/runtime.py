@@ -25,6 +25,7 @@ import zipfile
 import sys
 import urllib.parse
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from typing import Any
 
@@ -85,9 +86,39 @@ def download_hf(repo: str, filename: str, destination: Path) -> Path:
         + "?download=true"
     )
     tmp = destination.with_suffix(destination.suffix + ".part")
-    request = urllib.request.Request(url, headers={"User-Agent": "HormigaAI/0.7"})
-    with urllib.request.urlopen(request, timeout=120) as response, tmp.open("wb") as out:
-        shutil.copyfileobj(response, out, length=1024 * 1024)
+    # Parallel HTTP Range download: CDN-friendly and much faster for GGUF files.
+    head = urllib.request.Request(url, headers={"User-Agent": "HormigaAI/0.8"}, method="HEAD")
+    try:
+        with urllib.request.urlopen(head, timeout=60) as response:
+            total = int(response.headers.get("Content-Length") or 0)
+    except Exception:
+        total = 0
+    if total > 64 * 1024 * 1024:
+        chunk = 64 * 1024 * 1024
+        ranges = [(start, min(total - 1, start + chunk - 1)) for start in range(0, total, chunk)]
+        with tmp.open("wb") as out:
+            out.truncate(total)
+
+        def fetch(part: tuple[int, int]) -> None:
+            start, end = part
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "HormigaAI/0.8", "Range": f"bytes={start}-{end}"},
+            )
+            with urllib.request.urlopen(req, timeout=300) as response:
+                if response.status != 206:
+                    raise RuntimeError(f"CDN did not honor Range; status={response.status}")
+                data = response.read()
+            with tmp.open("r+b") as out:
+                out.seek(start)
+                out.write(data)
+
+        with ThreadPoolExecutor(max_workers=8) as pool:
+            list(pool.map(fetch, ranges))
+    else:
+        request = urllib.request.Request(url, headers={"User-Agent": "HormigaAI/0.8"})
+        with urllib.request.urlopen(request, timeout=300) as response, tmp.open("wb") as out:
+            shutil.copyfileobj(response, out, length=1024 * 1024)
     tmp.replace(destination)
     return destination
 
