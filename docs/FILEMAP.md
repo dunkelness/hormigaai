@@ -41,6 +41,12 @@ Every file, what it does, its objective and TODOs.
   - TODO: more GGUF variants, split GGUF support.
 - `tools/adaptive_plan.py` — 8 GB to 128 GB adaptive planner and remote streaming plan.
   - TODO: merge with memory policy/settings AUTO.
+- `tools/projects.py` — project folders, hello-world multi-language creation/verification.
+  - TODO: project picker in web console, git init option.
+- `tools/on_demand.py` — selected expert chunk download from CDN into SSD store.
+  - TODO: router-trace driven selection during generation.
+- `tools/report_test.py` — full report: downloads, times, t/s, context, experts, answer.
+  - TODO: benchmark cards and history.
 - `tools/benchmark_profiles.py` — M1 8/16 GB and larger budget/cache benchmark profiles.
   - TODO: real-machine benchmark import and comparison.
 

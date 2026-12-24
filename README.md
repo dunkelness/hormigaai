@@ -52,6 +52,7 @@ No command-line options needed. HormigaAI inspects RAM, VRAM, disk, backend and 
 10. Catalog models and quantizations
 11. Discover many GGUF models on Hugging Face
 12. Benchmark profiles: M1 8 GB vs M1 16 GB budgets/cache
+13. Full report test: on-demand chunks + inference + hello-world project
 
 ## Web console and llama.cpp Settings
 
@@ -111,6 +112,9 @@ tools/chunk_store.py       SSD chunk cache
 tools/llama_settings.py    llama.cpp settings catalog + AUTO optimizer
 tools/web_console.py       local web console + Settings
 tools/agent_harness.py     files/commands/verification harness
+tools/projects.py          project folders where HormigaAI writes files
+tools/on_demand.py         selected expert chunk download orchestration
+tools/report_test.py       full functional report test
 tools/model_analysis.py    GGUF analysis + expert arena
 tools/inspect_gguf.py      GGUF inspector + expert index
 ```

@@ -10,3 +10,5 @@ models/
 .venv/
 
 vendor/
+
+hormiga-projects/

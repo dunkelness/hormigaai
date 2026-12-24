@@ -30,7 +30,7 @@ class ModelAnalysisTest(unittest.TestCase):
 
     def test_web_chat_tools(self):
         self.assertEqual(web_console.chat("hardware")["tool"], "hardware")
-        self.assertIn("tools", web_console.chat("hello"))
+        self.assertEqual(web_console.chat("hello")["tool"], "hello-project")
 
 
 if __name__ == "__main__":

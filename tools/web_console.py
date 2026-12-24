@@ -21,6 +21,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 import hormiga  # noqa: E402
 import llama_settings  # noqa: E402
 import model_analysis  # noqa: E402
+import projects  # noqa: E402
 import runtime  # noqa: E402
 
 HTML = """<!doctype html>
@@ -43,6 +44,7 @@ form{display:flex;gap:8px;margin-top:12px}input{flex:1;padding:12px;border-radiu
 <button onclick="tool('plan')">Adaptation plan</button>
 <button onclick="loadSettings()">Settings: llama.cpp AUTO</button>
 <button onclick="launchAuto()">AUTO + launch llama.cpp test</button>
+<button onclick="tool('hello-project')">Create hello-world project</button>
 <div id="settings" class="hint"></div>
 <p class="hint">Chat commands:<br><code>hardware</code><br><code>models</code><br><code>analyze models/model.gguf</code><br><code>cache models/model.gguf</code><br><code>files</code></p>
 </aside><section><div id="log">HormigaAI ready. Try: hardware</div>
@@ -81,6 +83,8 @@ def run_tool(name: str, arg: str = "") -> dict[str, Any]:
             if path.is_file() and ".git" not in path.parts and ".venv" not in path.parts:
                 files.append(str(path.relative_to(ROOT)))
         return {"tool": name, "files": files[:300]}
+    if name == "hello-project":
+        return {"tool": name, "project": projects.hello_world_project("hello-world", ROOT)}
     if name == "plan":
         plan = ROOT / ".hormiga" / "adaptation-plan.md"
         return {"tool": name, "plan": plan.read_text() if plan.exists() else "No plan yet. Run: python3 hormiga.py"}
@@ -115,6 +119,11 @@ def chat(message: str) -> dict[str, Any]:
         return run_tool("files")
     if lower in {"plan", "adaptation"}:
         return run_tool("plan")
+    if lower.startswith("project "):
+        name = text.split(maxsplit=1)[1]
+        return {"tool": "project", "project": str(projects.create_project(name, ROOT))}
+    if lower in {"hello", "hello world", "hello-world"}:
+        return run_tool("hello-project")
     if lower.startswith("analyze "):
         return run_tool("analyze", text.split(maxsplit=1)[1])
     if lower.startswith("cache "):

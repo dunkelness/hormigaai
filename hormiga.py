@@ -462,11 +462,17 @@ def interactive_menu() -> int:
     print(" 10. Catalog models and quantizations to choose from")
     print(" 11. Discover many GGUF models on Hugging Face")
     print(" 12. Benchmark profiles: M1 8 GB vs M1 16 GB budgets/cache")
+    print(" 13. Full report test: on-demand chunks + inference + hello-world project")
     print("  0. Exit")
     choice = ask("Choose an option", "1")
 
     if choice == "0":
         return 0
+    if choice == "13":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import report_test
+
+        return report_test.main([])
     if choice == "11":
         sys.path.insert(0, str(ROOT / "tools"))
         import catalog
