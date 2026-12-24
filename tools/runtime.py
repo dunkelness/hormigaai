@@ -208,6 +208,12 @@ def run_inference(
         "--single-turn",
     ]
     # mmap is default in llama.cpp; weights page from SSD instead of copying all to RAM.
+    try:
+        help_text = subprocess.run([str(cli), "--help"], text=True, capture_output=True, timeout=30).stdout
+    except Exception:
+        help_text = ""
+    if "--cpu-moe" in help_text:
+        command.append("--cpu-moe")
     proc = subprocess.run(command, text=True, capture_output=True, timeout=1800, check=False, stdin=subprocess.DEVNULL)
     if proc.returncode != 0:
         raise RuntimeError(proc.stderr[-4000:] or proc.stdout[-4000:])

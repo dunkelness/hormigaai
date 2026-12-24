@@ -160,7 +160,7 @@ Important: knowledge is not stored as folders by language or topic. You cannot s
 
 ## Status
 
-v0.7 functional runtime: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
+v0.8 functional runtime: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
 
 No modified llama.cpp runtime yet.
 
@@ -181,6 +181,8 @@ No modified llama.cpp runtime yet.
 - `tools/agent_harness.py`: correctness-first tool harness for files, allowlisted commands and verification.
 - `docs/correctness-first.md`: why finishing correctly beats instant tokens for programming.
 - `tools/runtime.py`: functional llama.cpp runtime, quantization catalog, tiny-model test and inference.
+- `tools/catalog.py`: discover many GGUF models on Hugging Face and classify MoE vs dense adaptation.
+- `tools/benchmark_profiles.py`: M1 8 GB vs 16 GB budget/cache benchmark profiles.
 - `tools/inspect_gguf.py`: dependency-free GGUF inspector.
   - Reads header, metadata and tensor table without loading weights.
   - Detects routed expert tensors such as `blk.1.ffn_gate_exps.weight`.

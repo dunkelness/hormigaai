@@ -460,11 +460,23 @@ def interactive_menu() -> int:
     print("  8. Correctness-first agent harness demo: create file, run command, verify")
     print("  9. Functional test: build llama.cpp, download tiny model, infer, create/run file")
     print(" 10. Catalog models and quantizations to choose from")
+    print(" 11. Discover many GGUF models on Hugging Face")
+    print(" 12. Benchmark profiles: M1 8 GB vs M1 16 GB budgets/cache")
     print("  0. Exit")
     choice = ask("Choose an option", "1")
 
     if choice == "0":
         return 0
+    if choice == "11":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import catalog
+
+        return catalog.main([])
+    if choice == "12":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import benchmark_profiles
+
+        return benchmark_profiles.main([])
     if choice in {"9", "10"}:
         sys.path.insert(0, str(ROOT / "tools"))
         import runtime
