@@ -456,11 +456,32 @@ def interactive_menu() -> int:
     print("  4. Simulate dynamic RAM/SSD/network expert cache")
     print("  5. Open local web console")
     print("  6. Install optional dependencies")
+    print("  7. Automatic memory policy: RAM for context/operations, weights on SSD/CDN")
+    print("  8. Correctness-first agent harness demo: create file, run command, verify")
     print("  0. Exit")
     choice = ask("Choose an option", "1")
 
     if choice == "0":
         return 0
+    if choice == "7":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import memory_policy
+
+        return memory_policy.main(
+            [
+                "--ram-gb",
+                str(hw.ram_gb or 16),
+                "--disk-free-gb",
+                str(hw.disk_free_gb),
+                "--model-gb",
+                ask("Model size GiB", "9.653"),
+            ]
+        )
+    if choice == "8":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import agent_harness
+
+        return agent_harness.main([])
     if choice == "6":
         install_dependencies(hw)
         return 0
