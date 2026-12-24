@@ -443,8 +443,73 @@ def inspect_model(model_path: Path) -> None:
         )
 
 
+def interactive_menu() -> int:
+    """No-command-line-options experience for normal users."""
+    hw = detect_hardware()
+    print("HormigaAI")
+    print("=========")
+    print_hardware(hw)
+    print("\nWhat do you want to do?")
+    print("  1. Recommended local model for this machine")
+    print("  2. Try a huge remote model from Hugging Face without downloading it all")
+    print("  3. Analyze a GGUF already on disk")
+    print("  4. Simulate dynamic RAM/SSD/network expert cache")
+    print("  5. Open local web console")
+    print("  6. Install optional dependencies")
+    print("  0. Exit")
+    choice = ask("Choose an option", "1")
+
+    if choice == "0":
+        return 0
+    if choice == "6":
+        install_dependencies(hw)
+        return 0
+    if choice == "5":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import web_console
+
+        return web_console.main([])
+    if choice == "4":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import dynamic_cache
+
+        ram_cache = ask("RAM expert-cache budget GiB", str(max(1, int((hw.ram_gb or 16) * 0.35))))
+        ssd_cache = ask("SSD expert-cache budget GiB", str(max(5, int(hw.disk_free_gb * 0.5))))
+        network = ask("Network speed Mbps", "300")
+        return dynamic_cache.main(
+            ["--ram-gb", ram_cache, "--ssd-gb", ssd_cache, "--network-mbps", network]
+        )
+    if choice == "3":
+        model = ask("Path to GGUF model")
+        if not model:
+            print("No model path given.")
+            return 2
+        sys.path.insert(0, str(ROOT / "tools"))
+        import model_analysis
+
+        profile = ask("Profile name", "general")
+        return model_analysis.main([model, "--profile", profile, "--build-cache"])
+    if choice == "2":
+        print("\nRemote huge-model mode")
+        print("HormigaAI will fetch only the GGUF header by HTTP Range and build a remote expert map.")
+        print("Example repo: tensorblock/DeepSeek-V2-Lite-Chat-GGUF")
+        print("Example file: DeepSeek-V2-Lite-Chat-Q4_K_M.gguf")
+        repo = ask("Hugging Face repo", "tensorblock/DeepSeek-V2-Lite-Chat-GGUF")
+        filename = ask("GGUF filename", "DeepSeek-V2-Lite-Chat-Q4_K_M.gguf")
+        revision = ask("Revision/commit", "main")
+        sys.path.insert(0, str(ROOT / "tools"))
+        import remote_gguf
+
+        return remote_gguf.main([repo, filename, "--revision", revision])
+
+    # Default: recommended local model flow.
+    return main(["--offline"])
+
+
 def main(argv: list[str] | None = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
+    if not argv:
+        return interactive_menu()
     if argv and argv[0] in {"analyze", "cache"}:
         sys.path.insert(0, str(ROOT / "tools"))
         import model_analysis

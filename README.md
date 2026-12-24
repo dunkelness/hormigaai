@@ -24,6 +24,8 @@ cd hormigaai
 python3 hormiga.py
 ```
 
+No command-line options are needed. It shows total/free RAM, VRAM, disk and a menu to choose from.
+
 That single script:
 
 1. Detects RAM, CPU, disk, Apple Silicon/Metal/MLX and NVIDIA VRAM.
@@ -35,6 +37,14 @@ That single script:
 7. Writes an adaptation plan in `.hormiga/adaptation-plan.md`.
 
 ## Commands
+
+Normal users only need:
+
+```bash
+python3 hormiga.py
+```
+
+Advanced commands remain available:
 
 Show hardware, search models, choose interactively:
 
@@ -150,7 +160,7 @@ Important: knowledge is not stored as folders by language or topic. You cannot s
 
 ## Status
 
-v0.4 bootstrap: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
+v0.5 bootstrap: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
 
 No modified llama.cpp runtime yet.
 
@@ -163,6 +173,9 @@ No modified llama.cpp runtime yet.
 - `docs/engine-decision.md`: why llama.cpp is the base, not Ollama or a from-scratch engine.
 - `docs/vision.md`: adaptive memory hierarchy, network cold tier and product ideas.
 - `tools/adaptive_plan.py`: 8 GB to 128 GB planner and Hugging Face range-streaming plan.
+- `tools/remote_gguf.py`: remote GGUF header/map builder using HTTP Range; no full model download.
+- `tools/dynamic_cache.py`: dynamic RAM/SSD/network expert-cache policy, prediction and simulator.
+- `docs/dynamic-cache.md`: menu-first UX, remote map and cache policy.
 - `tools/inspect_gguf.py`: dependency-free GGUF inspector.
   - Reads header, metadata and tensor table without loading weights.
   - Detects routed expert tensors such as `blk.1.ffn_gate_exps.weight`.
