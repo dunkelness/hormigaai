@@ -19,7 +19,9 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "tools"))
 import hormiga  # noqa: E402
+import llama_settings  # noqa: E402
 import model_analysis  # noqa: E402
+import runtime  # noqa: E402
 
 HTML = """<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -39,6 +41,9 @@ form{display:flex;gap:8px;margin-top:12px}input{flex:1;padding:12px;border-radiu
 <button onclick="tool('candidates')">Model candidates</button>
 <button onclick="tool('files')">Project files</button>
 <button onclick="tool('plan')">Adaptation plan</button>
+<button onclick="loadSettings()">Settings: llama.cpp AUTO</button>
+<button onclick="launchAuto()">AUTO + launch llama.cpp test</button>
+<div id="settings" class="hint"></div>
 <p class="hint">Chat commands:<br><code>hardware</code><br><code>models</code><br><code>analyze models/model.gguf</code><br><code>cache models/model.gguf</code><br><code>files</code></p>
 </aside><section><div id="log">HormigaAI ready. Try: hardware</div>
 <form onsubmit="send(event)"><input id="msg" autocomplete="off" placeholder="Ask HormigaAI or run a tool command"><button class="send">Send</button></form>
@@ -47,6 +52,9 @@ form{display:flex;gap:8px;margin-top:12px}input{flex:1;padding:12px;border-radiu
 const log=document.getElementById('log');
 function show(x){log.textContent=typeof x==='string'?x:JSON.stringify(x,null,2)}
 async function tool(name){const r=await fetch('/api/tool?name='+encodeURIComponent(name));show(await r.json())}
+async function loadSettings(){const r=await fetch('/api/settings');const d=await r.json();show(d);
+document.getElementById('settings').innerHTML='<h3>llama.cpp settings</h3>'+d.settings.map(s=>`<label>${s.label}<br><input value="${d.values[s.key] ?? ''}" title="${s.help}"></label>`).join('')+'<p>'+d.notes.join('<br>')+'</p><code>'+d.command.join(' ')+'</code>'}
+async function launchAuto(){const r=await fetch('/api/launch-auto',{method:'POST'});show(await r.json())}
 async function send(e){e.preventDefault();const input=document.getElementById('msg');const message=input.value;input.value='';
 const r=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});show(await r.json())}
 </script></body></html>"""
@@ -123,6 +131,9 @@ class Handler(BaseHTTPRequestHandler):
         if parsed.path == "/":
             self.send_bytes(HTML.encode(), "text/html; charset=utf-8")
             return
+        if parsed.path == "/api/settings":
+            self.send_json(llama_settings.auto_settings())
+            return
         if parsed.path == "/api/tool":
             name = parse_qs(parsed.query).get("name", ["hardware"])[0]
             self.send_json(run_tool(name))
@@ -130,6 +141,14 @@ class Handler(BaseHTTPRequestHandler):
         self.send_json({"error": "not found"}, status=404)
 
     def do_POST(self) -> None:  # noqa: N802
+        if urlparse(self.path).path == "/api/launch-auto":
+            try:
+                settings = llama_settings.auto_settings()
+                report = runtime.functional_test()
+                self.send_json({"settings": settings, "launch": report})
+            except Exception as exc:
+                self.send_json({"error": str(exc)}, status=400)
+            return
         if urlparse(self.path).path != "/api/chat":
             self.send_json({"error": "not found"}, status=404)
             return

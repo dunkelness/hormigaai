@@ -1,212 +1,128 @@
-# HormigaAI
+# 🐜 HormigaAI
 
-**Local AI for modest hardware: keep the hot experts in RAM, the cold experts on SSD, and measure everything.**
+### Local MoE AI for ordinary machines. RAM for thinking, SSD/CDN for weights.
 
-HormigaAI is an experiment in democratizing local LLM inference. The first target is DeepSeek-V2-Lite on a Mac mini M1 with 16 GB of unified memory.
+HormigaAI adapts large GGUF/MoE models to modest hardware: 8 GB laptops, 16 GB Mac mini, creator PCs, workstations and, later, Android.
 
-The idea is simple: a Mixture-of-Experts model does not activate every expert for every token. The always-active parts should stay resident. Routed experts should be indexed, laid out contiguously, cached explicitly with a RAM budget, and prefetched when they are likely to be needed.
+It does **not** fill RAM with the whole model. RAM is reserved for context, KV cache, operations and tools. Weights live in a hierarchy:
 
-## One-script start
+```text
+VRAM / unified hot set
+        ↓
+RAM expert cache
+        ↓
+SSD expert arena / chunk cache
+        ↓
+Hugging Face CDN cold experts by HTTP Range
+```
 
-macOS, Linux or Android/Termux:
+> Correctness over instant tokens. For programming, finishing with files created, commands run and tests verified beats answering fast and running out of memory.
+
+## Quick start
+
+macOS / Linux / Termux:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/dunkelness/hormigaai/main/install.sh | sh
 ```
 
-Windows: download `install.bat` from this repository and double-click it. It clones or updates HormigaAI, checks Git/Python and starts the bootstrap.
+Windows: download `install.bat` and double-click it.
 
-Manual start:
+Already cloned:
 
 ```bash
-git clone https://github.com/dunkelness/hormigaai.git
 cd hormigaai
+git pull
 python3 hormiga.py
 ```
 
-No command-line options are needed. It shows total/free RAM, VRAM, disk and a menu to choose from.
+No command-line options needed. HormigaAI inspects RAM, VRAM, disk, backend and shows a menu.
 
-That single script:
+## Menu
 
-1. Detects RAM, CPU, disk, Apple Silicon/Metal/MLX and NVIDIA VRAM.
-2. Searches Hugging Face for GGUF MoE candidates and scores them for your machine.
-3. Offers model choices, including DeepSeek-V2-Lite, Qwen3-30B-A3B and Mixtral.
-4. Downloads the selected GGUF if you confirm.
-5. Inspects the model experts.
-6. Asks what domain/languages to keep and what to deprioritize.
-7. Writes an adaptation plan in `.hormiga/adaptation-plan.md`.
+1. Recommended local model for this machine
+2. Try a huge remote model from Hugging Face without downloading it all
+3. Analyze a GGUF already on disk
+4. Simulate dynamic RAM/SSD/network expert cache
+5. Open local web console
+6. Install optional dependencies
+7. Automatic memory policy: RAM for context/operations, weights on SSD/CDN
+8. Correctness-first agent harness demo
+9. Functional test: llama.cpp + tiny model + inference + file/command verification
+10. Catalog models and quantizations
+11. Discover many GGUF models on Hugging Face
+12. Benchmark profiles: M1 8 GB vs M1 16 GB budgets/cache
 
-## Commands
-
-Normal users only need:
-
-```bash
-python3 hormiga.py
-```
-
-Advanced commands remain available:
-
-Show hardware, search models, choose interactively:
+## Web console and llama.cpp Settings
 
 ```bash
 python3 hormiga.py
+# choose 5
 ```
 
-Install optional dependencies into `.venv` (`huggingface_hub`, `hf_transfer`, and MLX on Apple Silicon):
+Open `http://127.0.0.1:8765`.
 
-```bash
-python3 hormiga.py --install-deps
+The **Settings** panel shows llama.cpp options with explanations and an **AUTO** button that fills optimal values from hardware and memory policy, including context/KV, GPU layers, threads, batch/micro-batch, flash attention, mmap ON, mlock OFF, `--cpu-moe` when supported, sampling, RoPE, split mode, tensor placement and server options. AUTO can launch the functional llama.cpp test with those parameters.
+
+## Proof on a normal PC without GPU
+
+Functional test already passed on a plain Linux x86_64 machine:
+
+- 4 cores
+- 7.8 GiB RAM
+- CPU only, no GPU
+- Qwen2.5 0.5B Instruct Q4_K_M
+- Prompt: **92.1 tokens/s**
+- Generation: **21.8 tokens/s**
+- Created and executed `hello_hormiga.py`
+- Verified output: `HormigaAI funcional`
+
+That is usable local AI on ordinary hardware. The next step is measuring MoE expert streaming on real M1 8/16 GB machines.
+
+## Scope
+
+HormigaAI aims to adapt **any GGUF model**:
+
+- **MoE models:** remote/local expert map, dynamic expert cache, prediction, prefetch, SSD arena, CDN cold experts.
+- **Dense models:** tensor/layer map, mmap paging, quantization/context/KV adaptation, future MoEfication lab.
+- **Huge models:** fetch GGUF header by HTTP Range, build remote map, download base/hot chunks, request cold experts only when routed.
+- **Precision packs:** Q3/Q4 cold experts, Q8/FP16 critical experts when source precision exists.
+- **Agent use:** local web console, tool harness, file creation, allowlisted commands, verification before declaring done.
+
+## Objectives
+
+1. Run useful local AI on 8/16 GB machines without sustained swap.
+2. Make huge MoE models accessible without terabytes of local disk.
+3. Learn expert heat by profile: coding, Spanish, industrial IT, documents, chat.
+4. Publish honest benchmarks: RAM, swap, SSD bytes, network bytes, prefill/decode, quality.
+5. Patch llama.cpp for router traces, explicit expert cache, prefetch and metrics.
+6. Keep the user experience menu-first and automatic.
+
+## Architecture
+
+```text
+hormiga.py                 menu-first bootstrap
+tools/runtime.py           functional llama.cpp runtime
+tools/catalog.py           Hugging Face GGUF discovery
+tools/remote_gguf.py       remote GGUF header/map by HTTP Range
+tools/dynamic_cache.py     RAM/SSD/network expert cache + prediction
+tools/memory_policy.py     RAM for context/operations policy
+tools/chunk_store.py       SSD chunk cache
+tools/llama_settings.py    llama.cpp settings catalog + AUTO optimizer
+tools/web_console.py       local web console + Settings
+tools/agent_harness.py     files/commands/verification harness
+tools/model_analysis.py    GGUF analysis + expert arena
+tools/inspect_gguf.py      GGUF inspector + expert index
 ```
 
-Offline curated candidates only:
-
-```bash
-python3 hormiga.py --offline
-```
-
-Extra Hugging Face search:
-
-```bash
-python3 hormiga.py --search "DeepSeek GGUF MoE"
-python3 hormiga.py --search "Qwen3 A3B GGUF"
-```
-
-Select the first recommended model and write a plan without downloading:
-
-```bash
-python3 hormiga.py --offline --choose 1 --plan-only --yes
-```
-
-Download the selected model:
-
-```bash
-python3 hormiga.py --offline --choose 1 --download
-```
-
-Analyze a model deeply: layers, experts, resident base, cache scenarios and router index:
-
-```bash
-python3 hormiga.py analyze models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --target-ram-gb 8 --profile coding-spanish
-```
-
-Build the contiguous SSD expert arena/cache file:
-
-```bash
-python3 hormiga.py cache models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --target-ram-gb 8 --profile coding-spanish
-```
-
-Outputs land in `.hormiga/`: `model-analysis.md`, `model-analysis.json`, `router-index.json`, `expert-cache.hcache` and `expert-cache-manifest.json`.
-
-Adapt the plan to any machine, from an 8 GB laptop to a 128 GB workstation:
-
-```bash
-python3 hormiga.py adapt --ram-gb 8 --disk-free-gb 40 --model-gb 9.653 --network-mbps 300 --profile coding-spanish
-python3 hormiga.py adapt --ram-gb 16 --disk-free-gb 100 --model-gb 18.557
-python3 hormiga.py adapt --ram-gb 128 --disk-free-gb 500 --model-gb 400 --network-mbps 1000
-```
-
-Plan a remote Hugging Face model without downloading it first:
-
-```bash
-python3 hormiga.py adapt --ram-gb 16 --disk-free-gb 60 --model-gb 400   --remote-repo tensorblock/DeepSeek-V2-Lite-Chat-GGUF   --remote-file DeepSeek-V2-Lite-Chat-Q4_K_M.gguf
-```
-
-HormigaAI treats network as a cold tier: index remotely, fetch the GGUF header by HTTP Range, keep base/hot experts on SSD, and request cold experts only when routed.
-
-Open the local web tool console:
-
-```bash
-python3 hormiga.py web
-# http://127.0.0.1:8765
-```
-
-The console is chat-like, with visible tools for hardware, model candidates, files, plan, GGUF analysis and cache building. It binds to localhost and does not expose arbitrary shell execution.
-
-Inspect any GGUF manually:
-
-```bash
-python3 tools/inspect_gguf.py models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --experts
-python3 tools/inspect_gguf.py models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --json .hormiga/experts.json
-python3 tools/inspect_gguf.py models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --metadata --tensors
-```
-
-Run tests:
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-Mac M1 helper:
-
-```bash
-bash scripts/run_m1.sh models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf
-```
-
-## Adaptation idea
-
-The long-term goal is a guided builder:
-
-- analyze the machine: RAM, VRAM, MLX/Metal, CUDA or CPU;
-- find open MoE or dense models on Hugging Face that fit the goal;
-- download the base model;
-- map layers and experts;
-- trace which experts a domain actually uses;
-- separate hot expert packs from cold expert packs;
-- cache hot experts in RAM and stream cold experts from SSD;
-- test pruning only with measurements and domain evaluation;
-- explore converting a small dense model into a sparse MoE.
-
-Important: knowledge is not stored as folders by language or topic. You cannot simply delete “history” or “French” from a model. HormigaAI treats pruning as a measured experiment: protect what the target domain needs, deprioritize what barely activates, and evaluate before claiming a smaller adapted model.
+See `docs/FILEMAP.md` for every file, objective and TODO.
 
 ## Status
 
-v0.8 functional runtime: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
+Working now: installers, hardware detection, menu-first UX, Hugging Face discovery, remote GGUF map, dynamic cache, memory policy, SSD chunk store, functional llama.cpp runtime, web Settings AUTO, agent harness, M1 benchmark profiles.
 
-No modified llama.cpp runtime yet.
+Next: real M1 measurements, llama.cpp router trace patch, explicit expert cache inside inference, CDN expert fetch during generation, profile packs, Android tier.
 
-## What exists now
+## License
 
-- `install.sh` / `install.bat`: clone-or-update installers for macOS/Linux/Termux and Windows.
-- `hormiga.py`: single-file bootstrap and command entry point.
-- `tools/model_analysis.py`: deep model analysis, router index and SSD expert-cache builder.
-- `tools/web_console.py`: local chat-like tool console.
-- `docs/engine-decision.md`: why llama.cpp is the base, not Ollama or a from-scratch engine.
-- `docs/vision.md`: adaptive memory hierarchy, network cold tier and product ideas.
-- `tools/adaptive_plan.py`: 8 GB to 128 GB planner and Hugging Face range-streaming plan.
-- `tools/remote_gguf.py`: remote GGUF header/map builder using HTTP Range; no full model download.
-- `tools/dynamic_cache.py`: dynamic RAM/SSD/network expert-cache policy, prediction and simulator.
-- `docs/dynamic-cache.md`: menu-first UX, remote map and cache policy.
-- `tools/memory_policy.py`: RAM reserved for context/operations; weights bounded to hot set, SSD cache and CDN cold tier.
-- `tools/chunk_store.py`: SSD chunk cache for HTTP Range weight chunks.
-- `tools/agent_harness.py`: correctness-first tool harness for files, allowlisted commands and verification.
-- `docs/correctness-first.md`: why finishing correctly beats instant tokens for programming.
-- `tools/runtime.py`: functional llama.cpp runtime, quantization catalog, tiny-model test and inference.
-- `tools/catalog.py`: discover many GGUF models on Hugging Face and classify MoE vs dense adaptation.
-- `tools/benchmark_profiles.py`: M1 8 GB vs 16 GB budget/cache benchmark profiles.
-- `tools/inspect_gguf.py`: dependency-free GGUF inspector.
-  - Reads header, metadata and tensor table without loading weights.
-  - Detects routed expert tensors such as `blk.1.ffn_gate_exps.weight`.
-  - Builds a per-layer/per-expert index with absolute file offsets and byte sizes.
-  - Warns about old DeepSeek MLA conversions that may disable compact KV cache.
-  - Exports the full index as JSON.
-- `docs/architecture.md`: architecture.
-- `docs/deepseek-v2-lite.md`: model-specific notes and memory arithmetic.
-- `tests/`: synthetic GGUF and bootstrap tests.
-
-## Roadmap
-
-1. Inspect DeepSeek-V2-Lite GGUF and verify expert layout.
-2. Trace router selections in llama.cpp without changing output.
-3. Reorder experts into a contiguous arena file.
-4. Add explicit expert cache with a RAM budget.
-5. Add prefetch and metrics: cache hits, SSD bytes, swap, tokens/s.
-6. Build domain expert packs from router traces.
-7. Test measured pruning/separation.
-8. Explore dense-to-MoE conversion.
-
-## Principles
-
-- Exact mode first: same experts, same weights, same output.
-- Honest benchmarks: separate prefill and decode.
-- No magic claims: if it does not help on real hardware, publish that too.
-- Small hardware is the target, not an afterthought.
+To be decided by the project owner. Upstream llama.cpp and model licenses apply to their respective components/models.
