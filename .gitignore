@@ -1,0 +1,6 @@
+*.gguf
+*.bin
+models/
+benchmarks/results/*.json
+__pycache__/
+.DS_Store
