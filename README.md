@@ -8,7 +8,15 @@ The idea is simple: a Mixture-of-Experts model does not activate every expert fo
 
 ## One-script start
 
-Clone and run the bootstrap:
+macOS, Linux or Android/Termux:
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/dunkelness/hormigaai/main/install.sh | sh
+```
+
+Windows: download `install.bat` from this repository and double-click it. It clones or updates HormigaAI, checks Git/Python and starts the bootstrap.
+
+Manual start:
 
 ```bash
 git clone https://github.com/dunkelness/hormigaai.git
@@ -65,6 +73,29 @@ Download the selected model:
 python3 hormiga.py --offline --choose 1 --download
 ```
 
+Analyze a model deeply: layers, experts, resident base, cache scenarios and router index:
+
+```bash
+python3 hormiga.py analyze models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --target-ram-gb 8 --profile coding-spanish
+```
+
+Build the contiguous SSD expert arena/cache file:
+
+```bash
+python3 hormiga.py cache models/DeepSeek-V2-Lite-Chat-Q4_K_M.gguf --target-ram-gb 8 --profile coding-spanish
+```
+
+Outputs land in `.hormiga/`: `model-analysis.md`, `model-analysis.json`, `router-index.json`, `expert-cache.hcache` and `expert-cache-manifest.json`.
+
+Open the local web tool console:
+
+```bash
+python3 hormiga.py web
+# http://127.0.0.1:8765
+```
+
+The console is chat-like, with visible tools for hardware, model candidates, files, plan, GGUF analysis and cache building. It binds to localhost and does not expose arbitrary shell execution.
+
 Inspect any GGUF manually:
 
 ```bash
@@ -103,13 +134,17 @@ Important: knowledge is not stored as folders by language or topic. You cannot s
 
 ## Status
 
-v0.2 bootstrap: hardware detection, Hugging Face candidate search, download, GGUF expert inspection and adaptation-plan wizard.
+v0.3 bootstrap: one-command installers, hardware detection, Hugging Face candidate search, download, deep GGUF/MoE analysis, router index, SSD expert-cache builder, adaptation-plan wizard and local web tool console.
 
 No modified llama.cpp runtime yet.
 
 ## What exists now
 
-- `hormiga.py`: single-file bootstrap.
+- `install.sh` / `install.bat`: clone-or-update installers for macOS/Linux/Termux and Windows.
+- `hormiga.py`: single-file bootstrap and command entry point.
+- `tools/model_analysis.py`: deep model analysis, router index and SSD expert-cache builder.
+- `tools/web_console.py`: local chat-like tool console.
+- `docs/engine-decision.md`: why llama.cpp is the base, not Ollama or a from-scratch engine.
 - `tools/inspect_gguf.py`: dependency-free GGUF inspector.
   - Reads header, metadata and tensor table without loading weights.
   - Detects routed expert tensors such as `blk.1.ffn_gate_exps.weight`.

@@ -444,6 +444,21 @@ def inspect_model(model_path: Path) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv and argv[0] in {"analyze", "cache"}:
+        sys.path.insert(0, str(ROOT / "tools"))
+        import model_analysis
+
+        rest = argv[1:]
+        if argv[0] == "cache" and "--build-cache" not in rest:
+            rest.append("--build-cache")
+        return model_analysis.main(rest)
+    if argv and argv[0] == "web":
+        sys.path.insert(0, str(ROOT / "tools"))
+        import web_console
+
+        return web_console.main(argv[1:])
+
     parser = argparse.ArgumentParser(description="HormigaAI bootstrap: hardware, models, download, adaptation plan")
     parser.add_argument("--install-deps", action="store_true", help="create .venv and install HF/MLX helpers")
     parser.add_argument("--search", help="extra Hugging Face search query")
